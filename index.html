@@ -391,4 +391,50 @@
       lines.push(`BPM: ${bpm}, Bars: ${bars}, Base Octave: ${baseOctave}`);
       lines.push("");
       lines.push("Bar breakdown (each line is 8th-note arp across the bar):");
-      lines.
+      lines.push("");
+
+      for (let bar = 0; bar < bars; bar++) {
+        const deg = degrees[bar];
+        const triad = buildTriad(scale, deg, baseOctave);
+        const pattern = buildBrokenChordPattern(triad);
+        allNotes.push(...pattern);
+
+        const noteNames = pattern.map(midiToName).join("  ");
+        lines.push(`Bar ${bar + 1} – Degree ${deg}:  ${noteNames}`);
+      }
+
+      lastGeneratedMidiNotes = allNotes;
+      lastChordDegrees = degrees;
+      lastKey = keyName;
+      lastMode = mode;
+
+      lines.push("");
+      lines.push(`Total notes: ${allNotes.length}`);
+      lines.push("Ready for MIDI export.");
+
+      outputEl.textContent = lines.join("\n");
+    });
+
+    downloadMidiBtn.addEventListener("click", () => {
+      if (!lastGeneratedMidiNotes.length) {
+        alert("Generate a melody first, then download the MIDI.");
+        return;
+      }
+      const bpm = parseInt(bpmInput.value, 10) || 128;
+      const events = buildNoteEvents(lastGeneratedMidiNotes, bpm);
+      const midiBytes = buildMidiFile(events, bpm);
+      const blob = new Blob([midiBytes], { type: "audio/midi" });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      const safeKey = String(lastKey).replace("#","sharp");
+      a.download = `edm_arp_${safeKey}_${lastMode}_${lastGeneratedMidiNotes.length}notes.mid`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
